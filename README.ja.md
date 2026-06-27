@@ -264,7 +264,7 @@ arq has 2303.12345                     # 単一ID: exit 0/1、出力なし
 
 ## 翻訳
 
-LLM でタイトルとアブストラクトを翻訳する。OpenAI、Anthropic、OpenRouter に対応。
+LLM でタイトルとアブストラクトを翻訳する。OpenAI、Anthropic、OpenRouter、Claude Code、Codex に対応。
 
 ```bash
 arq translate 2303.12345               # 論文を翻訳
@@ -295,7 +295,7 @@ arq config setup                        # 対話式セットアップウィザ�
 |---|---|
 | `root` | 論文ストレージのルートディレクトリ |
 | `translate.enabled` | get 時に自動翻訳（`true` / `false`） |
-| `translate.provider` | `openai`、`anthropic`、`openrouter`（デフォルト: 自動検出） |
+| `translate.provider` | `openai`、`anthropic`、`openrouter`、`claude-code`、`codex`（デフォルト: API キーによる自動検出） |
 | `translate.model` | モデル名（デフォルト: `gpt-5.4-mini`） |
 | `translate.lang` | 翻訳先の言語（デフォルト: `Japanese`） |
 | `translate.api_key` | API キー（環境変数も可） |
@@ -334,8 +334,32 @@ enabled = true
 | OpenAI | `OPENAI_API_KEY` | GPT-5.4, GPT-4.1, o4-mini, o3, ... |
 | Anthropic | `ANTHROPIC_API_KEY` | Claude Opus 4.6, Sonnet 4.6, Haiku 4.5, ... |
 | OpenRouter | `OPENROUTER_API_KEY` | 上記すべて + Gemini, Llama, ... |
+| Claude Code | なし | Haiku, Sonnet, Opus |
+| Codex | なし | GPT-5.4 Mini, GPT-5.4 |
 
-LLM 連携には [fantasy](https://github.com/charmbracelet/fantasy) を使用。
+`claude-code` と `codex` は認証済みのローカル CLI を実行するプロバイダであり、`api_key` も API キーによる自動検出も使用しない。明示的に選択する:
+
+```bash
+arq config set translate.provider claude-code
+arq config set translate.model sonnet
+
+# 翻訳設定は変えず、要約だけ Codex を使用する例
+arq config set summarize.provider codex
+arq config set summarize.model gpt-5.4-mini
+```
+
+ローカル CLI の実行は次の環境変数で設定できる:
+
+| 環境変数 | デフォルト | 説明 |
+|---|---|---|
+| `ARQ_CLAUDE_CODE_BINARY` | `claude` | Claude Code 実行ファイルのパス |
+| `ARQ_CLAUDE_CODE_TIMEOUT` | `5m` | Claude Code コマンドのタイムアウト（Go duration 形式） |
+| `ARQ_CODEX_BINARY` | `codex` | Codex 実行ファイルのパス |
+| `ARQ_CODEX_TIMEOUT` | `5m` | Codex コマンドのタイムアウト（Go duration 形式） |
+
+使用前に対象 CLI をインストールして認証する必要がある。arq はプロンプトを標準入力から渡し、CLI を非対話で実行する。Claude Code はツール、設定ソース、セッション永続化を無効にする。Codex は一時セッションと読み取り専用サンドボックスを使用し、ユーザー設定と実行ポリシールールを無視する。
+
+API プロバイダとの連携には [fantasy](https://github.com/charmbracelet/fantasy) を使用。
 
 ## ブログ記事
 

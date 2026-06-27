@@ -23,14 +23,14 @@ Available keys for 'config set':
   root                  Paper storage root directory
   view.listen           Default listen address for arq view (e.g. "0.0.0.0:8080")
   translate.enabled     Auto-translate on get ("true" or "false")
-  translate.provider    LLM provider ("anthropic" or "openai")
+  translate.provider    LLM provider (openai, anthropic, openrouter, claude-code, or codex)
   translate.model       Model name (e.g. "gpt-4o-mini", "claude-haiku-4-5-20251001")
   translate.lang        Target language (default: "Japanese")
-  translate.api_key     API key (or use OPENAI_API_KEY / ANTHROPIC_API_KEY env var)
+  translate.api_key     API key for API providers (local CLI providers need none)
   summarize.provider    LLM provider for summarization (falls back to translate.provider)
   summarize.model       Model name for summarization (falls back to translate.model)
   summarize.lang        Target language for summarization (falls back to translate.lang)
-  summarize.api_key     API key for summarization (falls back to translate.api_key)
+  summarize.api_key     API key for summarization (local CLI providers need none)
   summarize.prompt      Custom instruction prompt (use {{lang}} as language placeholder)`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		c := config.Load()
@@ -247,6 +247,8 @@ var configSetupCmd = &cobra.Command{
 						huh.NewOption("OpenAI", "openai"),
 						huh.NewOption("Anthropic", "anthropic"),
 						huh.NewOption("OpenRouter", "openrouter"),
+						huh.NewOption("Claude Code (local CLI)", "claude-code"),
+						huh.NewOption("Codex (local CLI)", "codex"),
 					).
 					Value(&translateProvider),
 				huh.NewSelect[string]().
@@ -261,7 +263,7 @@ var configSetupCmd = &cobra.Command{
 					Value(&translateLang),
 				huh.NewInput().
 					Title("API Key").
-					Description("Leave empty to use env var (OPENAI_API_KEY / ANTHROPIC_API_KEY / OPENROUTER_API_KEY)").
+					Description("Leave empty to use an API-key env var; local CLI providers need no API key").
 					EchoMode(huh.EchoModePassword).
 					Value(&translateAPIKey),
 				huh.NewConfirm().
@@ -279,6 +281,8 @@ var configSetupCmd = &cobra.Command{
 						huh.NewOption("OpenAI", "openai"),
 						huh.NewOption("Anthropic", "anthropic"),
 						huh.NewOption("OpenRouter", "openrouter"),
+						huh.NewOption("Claude Code (local CLI)", "claude-code"),
+						huh.NewOption("Codex (local CLI)", "codex"),
 					).
 					Value(&summarizeProvider),
 				huh.NewSelect[string]().
@@ -338,6 +342,9 @@ var configSetupCmd = &cobra.Command{
 }
 
 func effectiveAPIKey(c config.Config) string {
+	if c.Translate.Provider == "claude-code" || c.Translate.Provider == "codex" {
+		return ""
+	}
 	if c.Translate.APIKey != "" {
 		return c.Translate.APIKey
 	}

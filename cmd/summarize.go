@@ -36,7 +36,7 @@ Use --all to summarize all papers without an existing summary.
 
 Configure the LLM provider in config:
   [summarize]
-  provider = "anthropic"   # or "openai" (falls back to [translate] settings)
+  provider = "anthropic"   # or openai, openrouter, claude-code, codex
   model = "claude-sonnet-4-5-20241022"
   lang = "Japanese"`,
 	Args: cobra.ArbitraryArgs,

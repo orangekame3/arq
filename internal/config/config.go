@@ -24,7 +24,7 @@ type ViewConfig struct {
 // TranslateConfig holds LLM translation settings.
 type TranslateConfig struct {
 	Enabled  bool   `toml:"enabled"`  // auto-translate on get
-	Provider string `toml:"provider"` // "anthropic", "openai", or "openrouter"
+	Provider string `toml:"provider"` // API or local CLI provider name
 	Model    string `toml:"model"`    // e.g. "gpt-4o-mini", "claude-haiku-4-5-20251001"
 	Lang     string `toml:"lang"`     // target language (default: "Japanese")
 	APIKey   string `toml:"api_key"`  // optional, falls back to env var
@@ -34,7 +34,7 @@ type TranslateConfig struct {
 // Falls back to TranslateConfig values for provider, api_key, and lang if not set.
 type SummarizeConfig struct {
 	Enabled  bool   `toml:"enabled"`  // auto-summarize on get
-	Provider string `toml:"provider"` // "anthropic", "openai", or "openrouter"
+	Provider string `toml:"provider"` // API or local CLI provider name
 	Model    string `toml:"model"`    // e.g. "gpt-4o", "claude-sonnet-4-5-20241022"
 	Lang     string `toml:"lang"`     // target language (falls back to translate.lang)
 	APIKey   string `toml:"api_key"`  // optional, falls back to translate.api_key
@@ -42,7 +42,7 @@ type SummarizeConfig struct {
 }
 
 // ValidProviders lists all supported LLM providers.
-var ValidProviders = []string{"openai", "anthropic", "openrouter"}
+var ValidProviders = []string{"openai", "anthropic", "openrouter", "claude-code", "codex"}
 
 // IsValidProvider checks if a provider name is supported.
 func IsValidProvider(p string) bool {

@@ -1,5 +1,4 @@
-// Package llm provides a unified LLM client using charmbracelet/fantasy.
-// It supports OpenAI, Anthropic, and OpenRouter providers.
+// Package llm provides a unified LLM client for API and local CLI providers.
 package llm
 
 import (
@@ -15,6 +14,10 @@ import (
 
 // Generate sends a prompt to the configured LLM and returns the text response.
 func Generate(ctx context.Context, provider, model, apiKey, prompt string, maxTokens int64) (string, error) {
+	if isLocalProvider(provider) {
+		return generateLocal(ctx, provider, model, prompt, commandExecutor{})
+	}
+
 	lm, err := resolveModel(ctx, provider, model, apiKey)
 	if err != nil {
 		return "", err
@@ -37,6 +40,10 @@ func Generate(ctx context.Context, provider, model, apiKey, prompt string, maxTo
 
 // GenerateWithSystem sends a system + user prompt and returns the text response.
 func GenerateWithSystem(ctx context.Context, provider, model, apiKey, system, userPrompt string, maxTokens int64) (string, error) {
+	if isLocalProvider(provider) {
+		return generateLocal(ctx, provider, model, joinPrompts(system, userPrompt), commandExecutor{})
+	}
+
 	lm, err := resolveModel(ctx, provider, model, apiKey)
 	if err != nil {
 		return "", err
@@ -96,7 +103,7 @@ func newProvider(name, apiKey string) (fantasy.Provider, error) {
 		return openrouter.New(openrouter.WithAPIKey(key))
 
 	default:
-		return nil, fmt.Errorf("unknown provider %q: use \"openai\", \"anthropic\", or \"openrouter\"", name)
+		return nil, fmt.Errorf("unknown provider %q: use \"openai\", \"anthropic\", \"openrouter\", \"claude-code\", or \"codex\"", name)
 	}
 }
 
@@ -171,6 +178,17 @@ func Models(provider string) []Model {
 			{ID: "google/gemini-2.5-flash", Name: "Gemini 2.5 Flash"},
 			{ID: "google/gemini-2.5-pro", Name: "Gemini 2.5 Pro"},
 		}
+	case "claude-code":
+		return []Model{
+			{ID: "haiku", Name: "Claude Haiku (fastest)"},
+			{ID: "sonnet", Name: "Claude Sonnet (balanced)"},
+			{ID: "opus", Name: "Claude Opus (most capable)"},
+		}
+	case "codex":
+		return []Model{
+			{ID: "gpt-5.4-mini", Name: "GPT-5.4 Mini (fastest)"},
+			{ID: "gpt-5.4", Name: "GPT-5.4"},
+		}
 	default:
 		return nil
 	}
@@ -183,6 +201,10 @@ func DefaultModel(provider string) string {
 		return "claude-haiku-4-5-20251001"
 	case "openrouter":
 		return "openai/gpt-5.4-mini"
+	case "claude-code":
+		return "haiku"
+	case "codex":
+		return "gpt-5.4-mini"
 	default:
 		return "gpt-5.4-mini"
 	}

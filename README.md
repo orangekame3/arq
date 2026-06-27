@@ -264,7 +264,7 @@ Exit code is 0 if all IDs are found, 1 if any are missing.
 
 ## Translation
 
-Translate title and abstract using an LLM. Supports OpenAI, Anthropic, and OpenRouter.
+Translate title and abstract using an LLM. Supports OpenAI, Anthropic, OpenRouter, Claude Code, and Codex.
 
 ```bash
 arq translate 2303.12345               # translate a paper
@@ -295,7 +295,7 @@ Available keys:
 |---|---|
 | `root` | Paper storage root directory |
 | `translate.enabled` | Auto-translate on get (`true` / `false`) |
-| `translate.provider` | `openai`, `anthropic`, or `openrouter` (default: auto-detect) |
+| `translate.provider` | `openai`, `anthropic`, `openrouter`, `claude-code`, or `codex` (default: API-key auto-detection) |
 | `translate.model` | Model name (default: `gpt-5.4-mini`) |
 | `translate.lang` | Target language (default: `Japanese`) |
 | `translate.api_key` | API key (or use env var) |
@@ -334,8 +334,32 @@ enabled = true
 | OpenAI | `OPENAI_API_KEY` | GPT-5.4, GPT-4.1, o4-mini, o3, ... |
 | Anthropic | `ANTHROPIC_API_KEY` | Claude Opus 4.6, Sonnet 4.6, Haiku 4.5, ... |
 | OpenRouter | `OPENROUTER_API_KEY` | All of the above + Gemini, Llama, ... |
+| Claude Code | None | Haiku, Sonnet, Opus |
+| Codex | None | GPT-5.4 Mini, GPT-5.4 |
 
-LLM integration is powered by [fantasy](https://github.com/charmbracelet/fantasy).
+The `claude-code` and `codex` providers run an already authenticated local CLI and do not use `api_key` or API-key auto-detection. Select them explicitly:
+
+```bash
+arq config set translate.provider claude-code
+arq config set translate.model sonnet
+
+# Or use Codex for summaries while leaving translation unchanged.
+arq config set summarize.provider codex
+arq config set summarize.model gpt-5.4-mini
+```
+
+Local CLI execution can be configured with these environment variables:
+
+| Variable | Default | Description |
+|---|---|---|
+| `ARQ_CLAUDE_CODE_BINARY` | `claude` | Claude Code executable path |
+| `ARQ_CLAUDE_CODE_TIMEOUT` | `5m` | Claude Code command timeout (Go duration) |
+| `ARQ_CODEX_BINARY` | `codex` | Codex executable path |
+| `ARQ_CODEX_TIMEOUT` | `5m` | Codex command timeout (Go duration) |
+
+Install and authenticate the selected CLI before using it. arq invokes the CLI non-interactively with the prompt on stdin. Claude Code runs without tools, settings sources, or session persistence. Codex runs ephemerally in its read-only sandbox and ignores user config and execution-policy rules.
+
+API-provider integration is powered by [fantasy](https://github.com/charmbracelet/fantasy).
 
 ## Blog posts
 
